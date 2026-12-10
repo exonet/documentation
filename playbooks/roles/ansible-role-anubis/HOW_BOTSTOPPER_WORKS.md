@@ -83,7 +83,7 @@ A website must remain findable and usable. That is why BotStopper lets the follo
 - **A different IP address means another check.** The cookie is tied to the visitor's IP address. Someone who switches from Wi-Fi to 4G/5G therefore gets another (short) check. This prevents a valid cookie from being passed on to a network of scrapers.
 - **JavaScript is required.** Without JavaScript, the browser cannot solve the puzzle. Visitors with JavaScript disabled, or with some very strict privacy extensions, therefore cannot continue.
 - **Cookies must be enabled.** The cookie is purely functional: it only contains proof that the puzzle was solved. It is not used to track visitors, and no third party is involved.
-- **Neutral appearance.** By default, the check page has a neutral grey style with English text, because the same page is used for many different websites. Colors, images, titles, and footer text can be customized per website. See [CUSTOM_TEMPLATES.md](CUSTOM_TEMPLATES.md).
+- **Neutral appearance.** By default, the check page has a neutral gray style with English text, because the same page is used for many different websites. Colors, images, titles, and footer text can be customized per website. See [CUSTOM_TEMPLATES.md](CUSTOM_TEMPLATES.md).
 
 ## Key design decisions
 

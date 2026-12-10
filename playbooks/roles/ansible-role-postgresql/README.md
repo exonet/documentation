@@ -8,11 +8,11 @@ The following versions are supported by this role.
 
 | Main  | Latest | EOL |
 | ----- | ------ | --- |
-| 18    | 18.6   | No  |
-| 17    | 17.11  | No  |
-| 16    | 16.15  | No  |
-| 15    | 15.19  | No  |
-| 14    | 14.24  | No  |
+| 18    | 18.7   | No  |
+| 17    | 17.12  | No  |
+| 16    | 16.16  | No  |
+| 15    | 15.20  | No  |
+| 14    | 14.25  | No  |
 | 13    | 13.22  | Yes |
 | 12    | 12.22  | Yes |
 | 11    | 11.21  | Yes |
@@ -28,6 +28,7 @@ Variables with a default value defined in `defaults/` or `vars/` have their Defa
 | ------------------------------------------ | ------ | ------- | ----------- |
 | `postgresql_allowed_hosts_extra`           | list   |         | Specify which extra IPs or IP ranges to add to `pg_hba`. |
 | `postgresql_archive_dir`                   | str    |         | The directory used for PostgreSQL WAL archiving. |
+| `postgresql_clusters`                      | list   |         | A list of PostgreSQL clusters to manage. When empty, the flat variables describe the `main` cluster. See `postgresql_clusters` below for the full schema. |
 | `postgresql_config_dir`                    | str    |         | The directory containing PostgreSQL configuration files. |
 | `postgresql_config_options_extra`          | dict   |         | A dictionary of extra configuration options to add to `postgresql.conf`. |
 | `postgresql_data_dir`                      | str    |         | The directory used for PostgreSQL data storage. |
@@ -104,6 +105,46 @@ postgresql_config_options_extra:
   "log_connections": "yes"
   "log_destination": "'syslog'"
 ```
+
+## PostgreSQL clusters
+
+A host runs one PostgreSQL cluster by default, named `main`, which is created by the PostgreSQL packages. The role can manage additional clusters of the same major version through the `postgresql_clusters` variable. When the list is empty, the role builds a single `main` cluster from the flat variables (`postgresql_listen_port`, `postgresql_shared_buffers`, `postgresql_databases`, `postgresql_roles` and so on), so existing playbooks keep working unchanged.
+
+When the list is set, it must contain a cluster named `main`. Every entry has a `name` (letters, digits, underscores and hyphens) and, for every cluster other than `main`, a unique `port`. The databases, users and roles of a cluster are defined inside its entry with the same schema as `postgresql_databases`, `postgresql_users` and `postgresql_roles`. The `main` cluster must define `users` or `roles`, other clusters only when they have `databases`. The following keys override the matching flat variable for that cluster and fall back to the flat variable when absent: `listen_address`, `max_connections`, `shared_buffers`, `max_locks_per_transaction`, `work_mem`, `max_wal_senders`, `wal_keep_size`, `max_slot_wal_keep_size`, `wal_keep_segments`, `wal_level`, `max_standby_streaming_delay`, `logging_collector`, `log_error_verbosity`, `log_directory`, `log_rotation_age`, `log_rotation_size`, `log_min_duration_statement`, `shared_preload_libraries`, `config_options_extra`, `pg_hba_local_auth_method`, `allowed_hosts_extra` and `pg_hba_config_extra`. The `log_filename` of the `main` cluster falls back to `postgresql_log_filename`, other clusters default to `postgresql-<version>-<name>.log`.
+
+Clusters other than `main` are created with `pg_createcluster` when they do not exist yet, using the `locale` (default `en_US.UTF-8`) and `encoding` (default `UTF8`) keys of the entry. The `locale` also sets `lc_messages`, `lc_monetary`, `lc_numeric` and `lc_time` in the `postgresql.conf` of every cluster, including `main`. Clusters other than `main` are started by the role when they are not running. The run state of the `main` cluster is left alone, like before: a changed configuration creates the restart marker and the cluster is restarted with the `postgresql_force_restart` tag. The role connects to the port a cluster is actually running on, so a changed port keeps working until that restart.
+
+An entry with `removed: true` stops and drops the cluster with `pg_dropcluster`, including its data and its pgpass files. Removed clusters are processed first, so another cluster can take over the port in the same run. The `main` cluster cannot be removed. A cluster that is simply deleted from the list is left untouched. Remove a dropped cluster from `postgresql_pgbackrest_pgs` as well, since its `conf.d` directory no longer exists.
+
+```yaml
+postgresql_clusters:
+  - name: main
+    databases:
+      - name: app_db
+        owner: app_owner
+    roles:
+      - name: app_owner
+  - name: analytics
+    port: 5433
+    shared_buffers: "1GB"
+    databases:
+      - name: analytics_db
+        owner: analytics_owner
+    roles:
+      - name: analytics_owner
+  - name: legacy
+    port: 5434
+    removed: true
+```
+
+Notes:
+
+- Replication through the `dbservers` group is only supported on the `main` cluster. Other clusters always act as a master.
+- Extensions and packages are installed per major version and are shared by all clusters. The `postgresql_pgbackrest_pgs` list defaults to the `main` cluster and must be extended by hand for clusters that need backups.
+- The password files are stored in `/root/.postgresql/<cluster>/.pgpass.<role>` with the port of the cluster. For the `main` cluster, `/root/.postgresql/.pgpass.<role>` is a symlink to that file, so other roles keep finding the passwords. Existing files are moved to the cluster directory on the first run.
+- The local facts in `ansible_local.postgresql` keep describing the `main` cluster at the top level and list every cluster under `clusters`. A cluster that is left off the list stays on the host and therefore stays in the facts until it is removed with `removed: true`.
+- Each cluster gets its own restart marker (`/.postgresql_<version>-<name>_restart_required`) and is restarted with the `postgresql_force_restart` tag. The `Create restart file` and `Force restart PostgreSQL` handlers only act on the clusters whose configuration changed in the run.
+- Override templates in `templates/override/` are rendered once per cluster and must use the `postgresql_cluster` variable instead of the flat variables.
 
 ## PostgreSQL databases and users
 
