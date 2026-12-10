@@ -14,7 +14,7 @@ Default values are only listed when they are not defined in `defaults/` or `vars
 | ------------------------------------------ | ------ | ------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `users_exonet_allowed`                     | `bool` |         | Allow the usage of 'exonet' in the username, for backwards compatibility.                                                 |
 | `users_generate_ssh_key`                   | `bool` |         | Whether a ssh key is created by default for each user.                                                                    |
-| `users_home_mode`                          | `str`  |         | The permissions set on the /home folder.                                                                                  |
+| `users_home_mode`                          | `str`  | `0711`  | The permissions set on the /home folder.                                                                                  |
 | `users_manage_shellrc`                     | `bool` |         | Whether to use the managed `[.bashrc, .zshrc, etc]` file for each user.                                                   |
 | `users_role_mode`                          | `str`  |         | Whether to run the create (`tasks`) or the removed (`post_tasks`) tasks.                                                  |
 | `users_shared`                             | `bool` |         | Whether a shared environment (like NFS) is used for the /home folder.                                                     |

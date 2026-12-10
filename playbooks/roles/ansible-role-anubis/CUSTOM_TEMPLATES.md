@@ -110,8 +110,8 @@ All variables can be set globally (with the `anubis_` prefix) or per domain (wit
 | ------------------------------ | -------------------- | ---- | ----------------------------------------------- | ----------- |
 | `anubis_overlay_managed`       | `overlay_managed`    | bool | `true`                                          | Manage the overlay directory (CSS, images, templates). |
 | `anubis_overlay_images_dir`    | `overlay_images_dir` | str  | `{{ role_path }}/files/overlay-images`          | Directory on the Ansible control host with replacement images. Use `""` to keep BotStopper's built-in images. |
-| `anubis_theme`                 | `theme`              | dict | neutral grey (light)                            | CSS custom properties for the base theme (light, or no preference). |
-| `anubis_theme_dark`            | `theme_dark`         | dict | neutral grey (dark)                             | CSS custom properties applied inside `@media (prefers-color-scheme: dark)`. |
+| `anubis_theme`                 | `theme`              | dict | neutral gray (light)                            | CSS custom properties for the base theme (light, or no preference). |
+| `anubis_theme_dark`            | `theme_dark`         | dict | neutral gray (dark)                             | CSS custom properties applied inside `@media (prefers-color-scheme: dark)`. |
 | `anubis_challenge_title`       | `challenge_title`    | str  | `"Verifying your browser before continuing"`    | Title of the challenge page. |
 | `anubis_error_title`           | `error_title`        | str  | `"Something went wrong — please try again"`     | Title of the error page. |
 | `anubis_templates_managed`     | `templates_managed`  | bool | `true`                                          | Manage the HTML templates and set `USE_TEMPLATES=true`. Requires `overlay_managed`. |
@@ -145,7 +145,7 @@ BotStopper's page styles read these CSS custom properties. The role's templates 
 
 ### Default theme
 
-The role ships a neutral grey theme with a system font stack. It is deliberately unbranded, because the challenge page is shown to visitors of many unrelated domains. From `defaults/main.yml`:
+The role ships a neutral gray theme with a system font stack. It is deliberately unbranded, because the challenge page is shown to visitors of many unrelated domains. From `defaults/main.yml`:
 
 ```yaml
 anubis_theme:

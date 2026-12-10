@@ -26,6 +26,8 @@ Default values are only listed when they are not defined in `defaults/` or `vars
 | `nginx_client_header_buffer_size`                         | str  |            | The `client_header_buffer_size` value, left unset when empty. |
 | `nginx_client_header_timeout`                             | str  |            | The client header timeout. |
 | `nginx_client_max_body_size`                              | str  |            | The maximum allowed size of a client request body. |
+| `nginx_cloudflare_origin_pull`                            | bool |            | Whether HTTPS vhosts require a Cloudflare Authenticated Origin Pulls client certificate, overridable per user and domain. |
+| `nginx_cloudflare_origin_pull_ca`                         | str  |            | The CA certificate path used to verify the client certificate, overridable per user and domain. |
 | `nginx_default_application`                               | str  | `_default` | The application template for domains that do not define one. |
 | `nginx_default_application_default`                       | str  | `_default` | The application template of the default vhost. |
 | `nginx_default_applications`                              | list | `[]`       | Additional application templates to include in the default vhost. |
@@ -422,6 +424,29 @@ nginx_greedy_user_agents_rate_limit: "20r/m" # Rate limit
 nginx_greedy_user_agents_burst: "10" # Allow this many requests before rate limiting
 ```
 
+#### Cloudflare Authenticated Origin Pulls
+
+With `nginx_cloudflare_origin_pull` enabled, the HTTPS server of a domain only answers requests that present a client certificate signed by `nginx_cloudflare_origin_pull_ca`, so the site cannot be reached past Cloudflare by connecting to the server directly. Unlike a firewall rule it applies per domain, so other sites on the same address stay reachable. The role ships Cloudflare's global origin pull CA certificate and installs it at the default `nginx_cloudflare_origin_pull_ca` path when a domain uses the feature.
+
+```yaml
+users:
+  - name: example
+    domains:
+      - name: example.com
+        ssl: /etc/ssl/private/example_com.pem
+        nginx_cloudflare_origin_pull: true
+```
+
+Roll it out in this order to avoid downtime:
+
+1. Enable Authenticated Origin Pulls for the zone in Cloudflare (SSL/TLS mode Full or Full (strict)). This changes nothing yet: Cloudflare only sends its client certificate when the server asks for one.
+2. Deploy with `nginx_cloudflare_origin_pull: true`.
+3. Check that the site still works through Cloudflare and that a direct request to the server address returns 400.
+
+Deploying before step 1 makes every request through Cloudflare fail with a 400. If the site fails after step 2, deploy `nginx_cloudflare_origin_pull: false` to remove the check again while you investigate.
+
+The domain must have `ssl` set and keep `ssl_redirect` enabled, otherwise the preflight checks fail: the HTTP server would still serve the site without a certificate. The global certificate is shared by every Cloudflare account, so it only proves the request came through Cloudflare. For a zone-level or per-hostname certificate, deploy its CA from the playbook before this role runs and point `nginx_cloudflare_origin_pull_ca` to it; the run fails before any vhost is written when that file is missing. Vagrant hosts use a self-signed certificate and skip the client certificate check.
+
 ### GeoIP blocking via `users.yml`
 
 Warning: if you enable GeoIP blocking globally it will be active for all domains! The `nginx_variables_hash_bucket_size` and `nginx_variables_hash_max_size` are automatically increased when GeoIP blocking is active (every per-domain GeoIP map declares an nginx variable). You may need to increase them even more with a lot of domains.
@@ -521,7 +546,7 @@ Enable the rate limit in a location by adding a `limit_req` with the defined zon
 
 ### Tiered rate limiting
 
-Apply a site-wide rate limit whose budget depends on how much you trust the traffic source: exempt your home market and your own apps, give trusted regions and search engine crawlers a generous budget, and progressively throttle lower-trust regions and AI crawlers. This is a baseline defence against distributed scraping and abuse, where any single IP makes few requests but the source is a useful risk signal.
+Apply a site-wide rate limit whose budget depends on how much you trust the traffic source: exempt your home market and your own apps, give trusted regions and search engine crawlers a generous budget, and progressively throttle lower-trust regions and AI crawlers. This is a baseline defense against distributed scraping and abuse, where any single IP makes few requests but the source is a useful risk signal.
 
 It is disabled by default. Enable it globally with `nginx_tiered_rate_limit` (or per user/domain by setting `nginx_tiered_rate_limit` on that level) and define an ordered list of tiers, low to high restriction. There are no tiers by default, so the applied rates are always explicit in the playbook — enabling the limit without tiers fails the preflight checks:
 
